@@ -1,0 +1,33 @@
+{
+  "name": "swiftjet-express",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SwiftJet Express – end-to-end logistics management system (COMP 3500SEF Group 55)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "vite build && node server/index.js",
+    "serve": "node server/index.js",
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
+    "build": "vite build",
+    "seed": "node server/db/seed.js",
+    "test": "node --test --test-reporter=spec \"test/*.test.js\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "supertest": "^7.0.0",
+    "vite": "^6.0.7"
+  }
+}
