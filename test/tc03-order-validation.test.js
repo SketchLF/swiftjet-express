@@ -2,6 +2,7 @@
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, validOrder } from './helpers.js';
+import { PAYMENT_CHANNEL_PREFIX } from '../server/config.js';
 
 const { api, login } = setup();
 let shipper;
@@ -26,9 +27,9 @@ describe('TC-03 Create shipment validation', () => {
     const res = await api
       .post('/api/shipper/orders')
       .set('Authorization', shipper)
-      .send(validOrder({ sender_name: '', recipient_district: 'mars', weight: 0 }));
+      .send(validOrder({ sender_name: '', recipient_district: 'mars', weight: 0, payment_channel: 'bitcoin' }));
     assert.equal(res.status, 400);
-    assert.deepEqual(Object.keys(res.body.fields).sort(), ['recipient_district', 'sender_name', 'weight']);
+    assert.deepEqual(Object.keys(res.body.fields).sort(), ['payment_channel', 'recipient_district', 'sender_name', 'weight']);
   });
 
   test('weight over 30 kg is refused', async () => {
@@ -58,11 +59,24 @@ describe('TC-03 Create shipment validation', () => {
     assert.equal(quote.total, 75);
   });
 
-  test('prepaid order creates a paid settlement (Process Payment <<include>>)', async () => {
+  test('prepaid order creates a paid settlement through every payment channel (Process Payment <<include>>)', async () => {
     const res = await api.post('/api/shipper/orders').set('Authorization', shipper).send(validOrder());
-    const detail = await api.get(`/api/orders/${res.body.order.tracking_number}`).set('Authorization', shipper);
+    const tn = res.body.order.tracking_number;
+    const detail = await api.get(`/api/orders/${tn}`).set('Authorization', shipper);
     assert.equal(detail.body.settlement.payment_status, 'paid');
     assert.equal(detail.body.settlement.amount, 75);
+    assert.equal(detail.body.settlement.payment_method, 'fps', 'FPS is the default channel');
+    assert.equal(detail.body.settlement.transaction_id, `FPS${tn.slice(2)}`);
+
+    for (const [channel, prefix] of Object.entries(PAYMENT_CHANNEL_PREFIX)) {
+      const created = await api.post('/api/shipper/orders').set('Authorization', shipper).send(validOrder({ payment_channel: channel }));
+      assert.equal(created.status, 201, channel);
+      const n = created.body.order.tracking_number;
+      const s = (await api.get(`/api/orders/${n}`).set('Authorization', shipper)).body.settlement;
+      assert.equal(s.payment_status, 'paid', channel);
+      assert.equal(s.payment_method, channel);
+      assert.equal(s.transaction_id, `${prefix}${n.slice(2)}`);
+    }
   });
 
   test('malformed JSON body returns 400, not a crash', async () => {

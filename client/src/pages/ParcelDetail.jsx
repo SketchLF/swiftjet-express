@@ -7,7 +7,7 @@ import { useAuth } from '../auth.jsx';
 import { StatusBadge, Spinner, Alert, toast } from '../components/ui.jsx';
 import { Timeline, Progress } from '../components/Timeline.jsx';
 import { ReportIssueDialog, CancelDialog } from '../components/Dialogs.jsx';
-import { fmtDateTime, districtName, regionName, serviceName, prettyTn, money, fmtPhone } from '../format.js';
+import { fmtDateTime, districtName, regionName, serviceName, prettyTn, money, fmtPhone, paymentLabel } from '../format.js';
 
 export default function ParcelDetail() {
   const { tn } = useParams();
@@ -104,7 +104,7 @@ export default function ParcelDetail() {
               <dt>{t('field.weight')}</dt><dd>{o.weight} kg</dd>
               <dt>{t('field.dimensions')}</dt><dd>{o.dimensions ? `${o.dimensions} cm` : '—'}</dd>
               <dt>{t('field.declared')}</dt><dd>{money(o.declared_value)} {o.insured ? `· ${t('field.insured')}` : ''}</dd>
-              <dt>{t('field.payment')}</dt><dd>{t(`pay.${o.payment_method}`)} · <span className={`pay pay-${o.settlement?.payment_status}`}>{t(`payStatus.${o.settlement?.payment_status}`)}</span></dd>
+              <dt>{t('field.payment')}</dt><dd>{paymentLabel(t, o.payment_method, o.settlement?.payment_method)} · <span className={`pay pay-${o.settlement?.payment_status}`}>{t(`payStatus.${o.settlement?.payment_status}`)}</span></dd>
               <dt>{t('field.freight')}</dt><dd className="strong">{money(o.shipping_fee)}</dd>
               <dt>{done ? t('trk.deliveredAt') : t('trk.eta')}</dt><dd>{done ? fmtDateTime(o.delivered_at, lang) : fmtDateTime(o.estimated_delivery, lang)}</dd>
               {o.signed_by && (<><dt>{t('detail.signedBy')}</dt><dd>{o.signed_by}</dd></>)}
@@ -133,19 +133,21 @@ export default function ParcelDetail() {
           {isAdmin && o.tasks?.length > 0 && (
             <div className="card">
               <h3>{t('detail.tasks')}</h3>
-              <table className="table compact">
-                <tbody>
-                  {o.tasks.map((tk) => (
-                    <tr key={tk.task_id}>
-                      <td className="mono small">{tk.task_id}</td>
-                      <td>{t(`task.${tk.task_type}`)}</td>
-                      <td>{tk.driver_name}</td>
-                      <td><span className={`badge k-${tk.task_status}`}>{t(`taskStatus.${tk.task_status}`)}</span></td>
-                      <td className="small muted">{fmtDateTime(tk.assigned_at, lang)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table className="table compact">
+                  <tbody>
+                    {o.tasks.map((tk) => (
+                      <tr key={tk.task_id}>
+                        <td className="mono small">{tk.task_id}</td>
+                        <td>{t(`task.${tk.task_type}`)}</td>
+                        <td>{tk.driver_name}</td>
+                        <td><span className={`badge k-${tk.task_status}`}>{t(`taskStatus.${tk.task_status}`)}</span></td>
+                        <td className="small muted">{fmtDateTime(tk.assigned_at, lang)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

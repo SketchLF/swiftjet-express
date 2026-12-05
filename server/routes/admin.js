@@ -8,7 +8,7 @@ import { listStations, createStation, updateStation } from '../services/stationS
 import { dashboardStats, createDriver, setDriverStatus } from '../services/adminService.js';
 
 const CSV_COLUMNS = [
-  'tracking_number', 'status', 'service', 'item_type', 'weight', 'shipping_fee', 'payment_method',
+  'tracking_number', 'status', 'service', 'item_type', 'weight', 'shipping_fee', 'payment_method', 'payment_channel',
   'sender_name', 'sender_district', 'recipient_name', 'recipient_district', 'pickup_driver_name', 'delivery_driver_name', 'created_at',
 ];
 const csvCell = (v) => {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useLang, errorText } from '../../i18n.jsx';
 import { Stat, Pills, Spinner, Empty, toast } from '../../components/ui.jsx';
-import { money, fmtShort } from '../../format.js';
+import { money, fmtShort, channelLabel } from '../../format.js';
 import { DRIVER_PAYOUT } from '../../../../server/config.js';
 
 export default function Settlement() {
@@ -60,7 +60,7 @@ export default function Settlement() {
                     <tr key={x.settlement_id}>
                       <td className="nowrap"><Link className="mono" to={`/parcel/${x.tracking_number}`}>{x.tracking_number}</Link></td>
                       <td>{x.payer_name}</td>
-                      <td>{t(`pay.${x.payment_method}`)}</td>
+                      <td className="nowrap">{channelLabel(t, x.payment_method)}</td>
                       <td className="nowrap">{money(x.amount)}</td>
                       <td><span className={`pay pay-${x.payment_status}`}>{t(`payStatus.${x.payment_status}`)}</span></td>
                       <td className="small muted mono">{x.transaction_id || '—'}<div>{x.settled_at ? fmtShort(x.settled_at, lang) : ''}</div></td>
@@ -74,29 +74,46 @@ export default function Settlement() {
             </div>
           )}
         </div>
-        <div className="card">
-          <h3>{t('set.payouts')}</h3>
-          <p className="small muted">{t('set.payoutRule', { p: money(DRIVER_PAYOUT.pickup), d: money(DRIVER_PAYOUT.delivery) })}</p>
-          <table className="table compact">
-            <thead>
-              <tr>
-                <th>{t('role.driver')}</th>
-                <th>{t('task.pickup')}</th>
-                <th>{t('task.delivery')}</th>
-                <th className="right">{t('set.payout')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.payouts.map((p) => (
-                <tr key={p.driver_id}>
-                  <td>{p.name}<div className="small muted">{t(`region.${p.area}`)}</div></td>
-                  <td>{p.pickups}</td>
-                  <td>{p.deliveries}</td>
-                  <td className="right strong nowrap">{money(p.payout)}</td>
+        <div className="stack">
+          {s.by_method?.length > 0 && (
+            <div className="card">
+              <h3>{t('set.byMethod')}</h3>
+              <p className="small muted">{t('set.byMethodHint')}</p>
+              <div className="bars">
+                {s.by_method.map((m) => (
+                  <div className="bar-row money-row" key={m.method}>
+                    <span>{channelLabel(t, m.method)} <span className="muted">· {m.count}</span></span>
+                    <span className="bar-track"><span className="bar-fill pay-bar" style={{ width: `${Math.max(2, (m.total / s.by_method[0].total) * 100)}%` }} /></span>
+                    <span className="bar-n nowrap">{money(m.total)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="card">
+            <h3>{t('set.payouts')}</h3>
+            <p className="small muted">{t('set.payoutRule', { p: money(DRIVER_PAYOUT.pickup), d: money(DRIVER_PAYOUT.delivery) })}</p>
+            <table className="table compact">
+              <thead>
+                <tr>
+                  <th>{t('role.driver')}</th>
+                  <th>{t('task.pickup')}</th>
+                  <th>{t('task.delivery')}</th>
+                  <th className="right">{t('set.payout')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.payouts.map((p) => (
+                  <tr key={p.driver_id}>
+                    <td>{p.name}<div className="small muted">{t(`region.${p.area}`)}</div></td>
+                    <td>{p.pickups}</td>
+                    <td>{p.deliveries}</td>
+                    <td className="right strong nowrap">{money(p.payout)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

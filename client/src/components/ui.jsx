@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Inbox as InboxIcon, Loader2 } from 'lucide-react';
+import { X, Inbox as InboxIcon, Loader2, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import { useLang, fieldError } from '../i18n.jsx';
 
 export function Spinner({ label }) {
@@ -90,25 +90,43 @@ export function Alert({ kind = 'error', children }) {
 }
 
 // --- Toasts -----------------------------------------------------------------
+// toast('Saved') · toast('Could not save', 'error') · toast('Assigned 2', 'ok', { detail: 'SJ… → Lee Mei Wai' })
 const listeners = new Set();
-export function toast(message, kind = 'ok') {
-  listeners.forEach((fn) => fn({ id: Math.random(), message, kind }));
+const TOAST_ICON = { ok: CheckCircle2, error: AlertTriangle, info: Info };
+const MAX_TOASTS = 3;
+export function toast(message, kind = 'ok', { detail, duration } = {}) {
+  const item = { id: Math.random(), message, kind, detail, duration: duration ?? (kind === 'error' ? 8000 : 5000) };
+  listeners.forEach((fn) => fn(item));
 }
 export function Toaster() {
+  const { t } = useLang();
   const [items, setItems] = useState([]);
+  const dismiss = (id) => setItems((xs) => xs.filter((x) => x.id !== id));
   useEffect(() => {
     const fn = (item) => {
-      setItems((xs) => [...xs, item]);
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== item.id)), 3500);
+      setItems((xs) => [...xs, item].slice(-MAX_TOASTS));
+      setTimeout(() => dismiss(item.id), item.duration);
     };
     listeners.add(fn);
     return () => listeners.delete(fn);
   }, []);
   return (
-    <div className="toaster" aria-live="polite">
-      {items.map((i) => (
-        <div key={i.id} className={`toast ${i.kind}`}>{i.message}</div>
-      ))}
+    <div className="toaster">
+      {items.map((i) => {
+        const Icon = TOAST_ICON[i.kind] || Info;
+        return (
+          <div key={i.id} className={`toast ${i.kind}`} role={i.kind === 'error' ? 'alert' : 'status'}>
+            <Icon className="toast-icon" size={22} aria-hidden="true" />
+            <div className="toast-body">
+              <div className="toast-title">{i.message}</div>
+              {i.detail && <div className="toast-detail">{i.detail}</div>}
+            </div>
+            <button className="icon-btn toast-close" type="button" onClick={() => dismiss(i.id)} aria-label={t('common.close')}>
+              <X size={16} />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

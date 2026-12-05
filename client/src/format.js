@@ -33,5 +33,15 @@ export const DISTRICT_OPTIONS = Object.entries(DISTRICTS).map(([key, d]) => ({ k
 export const REGION_KEYS = Object.keys(REGIONS);
 export const SERVICE_KEYS = Object.keys(SERVICES);
 
+/**
+ * How money moves for one record: 'cod', a prepaid channel ('fps', 'card', 'octopus', …) or the older value
+ * 'prepaid' (always FPS). Used where only the settlement's payment method is known.
+ */
+export const channelLabel = (t, channel) => (channel === 'cod' ? t('pay.cod') : !channel || channel === 'prepaid' ? t('pay.prepaid') : t(`pay.${channel}`));
+
+/** Order payment for display: "Cash on delivery" or "Prepaid · Octopus". */
+export const paymentLabel = (t, method, channel) =>
+  method === 'cod' ? t('pay.cod') : !channel || channel === 'prepaid' ? t('pay.prepaid') : `${t('pay.prepaidShort')} · ${t(`pay.${channel}`)}`;
+
 /** Lifecycle steps shown in progress bars (happy path). */
 export const MAIN_STEPS = ['pending_pickup', 'picked_up', 'sorting', 'line_haul', 'out_for_delivery', 'delivered'];

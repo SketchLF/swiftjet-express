@@ -97,29 +97,31 @@ export default function Transit() {
         {lists.exc.length + lists.returning.length === 0 ? (
           <Empty text={t('tr.noExceptions')} />
         ) : (
-          <table className="table">
-            <tbody>
-              {lists.exc.map((o) => (
-                <tr key={o.tracking_number}>
-                  <td><Link className="mono" to={`/parcel/${o.tracking_number}`}>{o.tracking_number}</Link></td>
-                  <td>{o.exception_reason}</td>
-                  <td className="small muted">{t('tr.from', { status: t(`status.${o.previous_status}`) })} · {fmtShort(o.updated_at, lang)}</td>
-                  <td className="right nowrap">
-                    <button className="btn primary xs" type="button" onClick={() => resolve(o.tracking_number, 'resume')}><RotateCcw size={13} /> {t('tr.resume', { status: t(`status.${o.previous_status}`) })}</button>
-                    <button className="btn ghost xs" type="button" onClick={() => resolve(o.tracking_number, 'return')}><Undo2 size={13} /> {t('tr.return')}</button>
-                  </td>
-                </tr>
-              ))}
-              {lists.returning.map((o) => (
-                <tr key={o.tracking_number}>
-                  <td><Link className="mono" to={`/parcel/${o.tracking_number}`}>{o.tracking_number}</Link></td>
-                  <td>{t('status.returning')} · {o.sender_name}</td>
-                  <td className="small muted">{fmtShort(o.updated_at, lang)}</td>
-                  <td className="right"><button className="btn primary xs" type="button" onClick={() => returned(o.tracking_number)}>{t('tr.returned')}</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="table">
+              <tbody>
+                {lists.exc.map((o) => (
+                  <tr key={o.tracking_number}>
+                    <td><Link className="mono" to={`/parcel/${o.tracking_number}`}>{o.tracking_number}</Link></td>
+                    <td>{o.exception_reason}</td>
+                    <td className="small muted">{t('tr.from', { status: t(`status.${o.previous_status}`) })} · {fmtShort(o.updated_at, lang)}</td>
+                    <td className="right nowrap">
+                      <button className="btn primary xs" type="button" onClick={() => resolve(o.tracking_number, 'resume')}><RotateCcw size={13} /> {t('tr.resume', { status: t(`status.${o.previous_status}`) })}</button>
+                      <button className="btn ghost xs" type="button" onClick={() => resolve(o.tracking_number, 'return')}><Undo2 size={13} /> {t('tr.return')}</button>
+                    </td>
+                  </tr>
+                ))}
+                {lists.returning.map((o) => (
+                  <tr key={o.tracking_number}>
+                    <td><Link className="mono" to={`/parcel/${o.tracking_number}`}>{o.tracking_number}</Link></td>
+                    <td>{t('status.returning')} · {o.sender_name}</td>
+                    <td className="small muted">{fmtShort(o.updated_at, lang)}</td>
+                    <td className="right"><button className="btn primary xs" type="button" onClick={() => returned(o.tracking_number)}>{t('tr.returned')}</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

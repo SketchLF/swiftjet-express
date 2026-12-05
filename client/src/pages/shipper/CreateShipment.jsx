@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookUser, CheckCircle2, Printer, Ban, Snowflake, Zap, Package } from 'lucide-react';
+import { BookUser, CheckCircle2, Printer, Ban, Snowflake, Zap, Package, CreditCard, Banknote, QrCode, Nfc, Smartphone, Wallet, MessageCircle } from 'lucide-react';
 import { api } from '../../api.js';
-import { useLang, errorText } from '../../i18n.jsx';
+import { useLang, errorText, fieldError } from '../../i18n.jsx';
 import { useAuth } from '../../auth.jsx';
 import { Field, Modal, Alert, PageHead, Empty } from '../../components/ui.jsx';
 import DistrictSelect from '../../components/DistrictSelect.jsx';
-import { money, prettyTn, districtName, fmtDateTime, SERVICE_KEYS, serviceName, fmtPhone } from '../../format.js';
-import { ITEM_TYPES, SERVICES } from '../../../../server/config.js';
+import { money, prettyTn, districtName, fmtDateTime, SERVICE_KEYS, serviceName, fmtPhone, channelLabel } from '../../format.js';
+import { ITEM_TYPES, SERVICES, PAYMENT_METHODS, PAYMENT_CHANNELS } from '../../../../server/config.js';
 
 const EMPTY = {
   sender_name: '', sender_phone: '', sender_district: '', sender_address: '',
   recipient_name: '', recipient_phone: '', recipient_district: '', recipient_address: '',
   service: 'standard', item_type: 'parcel', weight: '1', len: '', wid: '', hei: '',
-  declared_value: '', insured: false, payment_method: 'prepaid', remark: '',
+  declared_value: '', insured: false, payment_method: 'prepaid', payment_channel: 'fps', remark: '',
   save_sender: false, save_recipient: true,
 };
 const SERVICE_ICON = { standard: Package, same_day: Zap, cold_chain: Snowflake };
+// Generic icons only – no payment brand logos.
+const CHANNEL_ICON = { fps: QrCode, card: CreditCard, octopus: Nfc, payme: Smartphone, alipayhk: Wallet, wechatpay: MessageCircle };
 
 export default function CreateShipment() {
   const { t, lang } = useLang();
@@ -92,7 +94,11 @@ export default function CreateShipment() {
           <h1>{t('ship.created')}</h1>
           <div className="mono tn lg">{prettyTn(o.tracking_number)}</div>
           <p className="muted">{t('ship.createdDesc', { fee: money(o.shipping_fee), eta: fmtDateTime(o.estimated_delivery, lang) })}</p>
-          <p className="small">{o.payment_method === 'prepaid' ? t('ship.paidNote') : t('ship.codNote')}</p>
+          <p className="small">
+            {o.payment_method === 'prepaid'
+              ? t('ship.paidWith', { fee: money(o.shipping_fee), method: channelLabel(t, created.settlement?.payment_method), txn: created.settlement?.transaction_id || '—' })
+              : t('ship.codNote')}
+          </p>
           <div className="action-row center">
             <Link className="btn primary" to={`/waybill/${o.tracking_number}`} target="_blank"><Printer size={16} /> {t('ms.waybill')}</Link>
             <Link className="btn ghost" to={`/parcel/${o.tracking_number}`}>{t('ship.viewParcel')}</Link>
@@ -199,13 +205,33 @@ export default function CreateShipment() {
             {f.sender_district && f.recipient_district && (
               <p className="small muted">{districtName(f.sender_district, lang)} → {districtName(f.recipient_district, lang)}</p>
             )}
-            <div className="field-label">{t('field.payment')}</div>
-            <div className="chip-row">
-              {['prepaid', 'cod'].map((m) => (
-                <button key={m} type="button" className={`chip ${f.payment_method === m ? 'on' : ''}`} onClick={() => set('payment_method')(m)}>{t(`pay.${m}`)}</button>
+            <div className="field-label" id="pay-label">{t('field.payment')}</div>
+            <div className="seg" role="radiogroup" aria-labelledby="pay-label">
+              {PAYMENT_METHODS.map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={f.payment_method === m} className={`seg-btn ${f.payment_method === m ? 'on' : ''}`} onClick={() => set('payment_method')(m)}>
+                  {m === 'prepaid' ? <CreditCard size={15} aria-hidden="true" /> : <Banknote size={15} aria-hidden="true" />} {t(`pay.when.${m}`)}
+                </button>
               ))}
             </div>
-            <p className="small muted">{f.payment_method === 'prepaid' ? t('ship.prepaidHint') : t('ship.codHint')}</p>
+            {f.payment_method === 'prepaid' ? (
+              <>
+                <div className="pay-grid" role="radiogroup" aria-label={t('pay.channelLabel')}>
+                  {PAYMENT_CHANNELS.map((c) => {
+                    const Icon = CHANNEL_ICON[c];
+                    return (
+                      <button key={c} type="button" role="radio" aria-checked={f.payment_channel === c} className={`pay-opt ${f.payment_channel === c ? 'on' : ''}`} onClick={() => set('payment_channel')(c)}>
+                        <Icon size={17} aria-hidden="true" />
+                        <span>{t(`pay.${c}`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="small muted">{t(`payHint.${f.payment_channel}`)}</p>
+              </>
+            ) : (
+              <p className="small muted">{t('ship.codHint')}</p>
+            )}
+            {(errors.payment_method || errors.payment_channel) && <p className="field-error">{fieldError(t, errors.payment_method || errors.payment_channel)}</p>}
             <button className="btn primary block lg" type="submit" disabled={busy}>{busy ? t('common.wait') : t('ship.confirm')}</button>
             <p className="small muted">{t('ship.cancelHint')}</p>
           </div>

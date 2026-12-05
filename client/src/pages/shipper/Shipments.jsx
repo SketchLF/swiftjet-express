@@ -5,7 +5,7 @@ import { api } from '../../api.js';
 import { useLang } from '../../i18n.jsx';
 import { PageHead, Pills, StatusBadge, Empty, Spinner } from '../../components/ui.jsx';
 import { CancelDialog } from '../../components/Dialogs.jsx';
-import { fmtShort, money, districtName } from '../../format.js';
+import { fmtShort, money, districtName, paymentLabel } from '../../format.js';
 
 const TABS = ['all', 'pending', 'transit', 'delivering', 'delivered', 'exception', 'cancelled'];
 
@@ -67,7 +67,7 @@ export default function Shipments() {
                   <td>{o.recipient_name}</td>
                   <td className="small">{districtName(o.sender_district, lang)} → {districtName(o.recipient_district, lang)}</td>
                   <td className="small muted">{fmtShort(o.created_at, lang)}</td>
-                  <td>{money(o.shipping_fee)} <span className="small muted">{t(`pay.${o.payment_method}`)}</span></td>
+                  <td>{money(o.shipping_fee)} <span className="small muted block">{paymentLabel(t, o.payment_method, o.payment_channel)}</span></td>
                   <td><StatusBadge status={o.status} /></td>
                   <td className="right nowrap">
                     {o.status !== 'cancelled' && (

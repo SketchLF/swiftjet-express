@@ -155,10 +155,11 @@ export function createOrder(db, user, input, { now = nowIso(), trackingNumber } 
     const loc = districtLabel(v.sender_district);
     addLog(db, { trackingNumber: tn, statusNode: 'pending_pickup', location: loc.en, locationZh: loc.zh, operatorId: user.user_id, timestamp: now });
     const order = getOrder(db, tn);
-    processPayment(db, order, { now });
+    processPayment(db, order, { now, channel: v.payment_channel });
     if (input.save_sender) saveAddressIfNew(db, user.user_id, partyOf(v, 'sender'), now);
     if (input.save_recipient) saveAddressIfNew(db, user.user_id, partyOf(v, 'recipient'), now);
-    return { order, quote };
+    const s = settlementFor(db, tn);
+    return { order, quote, settlement: { payment_status: s.payment_status, payment_method: s.payment_method, transaction_id: s.transaction_id } };
   });
 }
 
@@ -218,7 +219,12 @@ export function orderDetail(db, user, tn) {
     delivery_driver_info: driverInfo(db, order.delivery_driver),
     origin_station_info: getStation(db, order.origin_station),
     dest_station_info: getStation(db, order.dest_station),
-    settlement: settlement && { payment_status: settlement.payment_status, amount: settlement.amount, transaction_id: settlement.transaction_id },
+    settlement: settlement && {
+      payment_status: settlement.payment_status,
+      payment_method: settlement.payment_method,
+      amount: settlement.amount,
+      transaction_id: settlement.transaction_id,
+    },
     tickets: db.prepare('SELECT ticket_id, category, status, created_at FROM tickets WHERE tracking_number = ? ORDER BY created_at DESC').all(order.tracking_number),
     tasks:
       user.role === 'admin'
@@ -273,18 +279,24 @@ function statusFilter(status) {
 }
 
 export function listForShipper(db, user, { status, q } = {}) {
-  const where = ['owner_id = ?'];
+  const where = ['o.owner_id = ?'];
   const params = [user.user_id];
   const statuses = statusFilter(status);
   if (statuses) {
-    where.push(`status IN (${statuses.map(() => '?').join(',')})`);
+    where.push(`o.status IN (${statuses.map(() => '?').join(',')})`);
     params.push(...statuses);
   }
   if (q) {
-    where.push('(tracking_number LIKE ? OR recipient_name LIKE ?)');
+    where.push('(o.tracking_number LIKE ? OR o.recipient_name LIKE ?)');
     params.push(`%${q.trim().toUpperCase()}%`, `%${q.trim()}%`);
   }
-  return db.prepare(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY created_at DESC`).all(...params);
+  return db
+    .prepare(
+      `SELECT o.*, s.payment_method AS payment_channel
+       FROM orders o LEFT JOIN settlements s ON s.tracking_number = o.tracking_number
+       WHERE ${where.join(' AND ')} ORDER BY o.created_at DESC`,
+    )
+    .all(...params);
 }
 
 export function listForRecipient(db, user) {
@@ -317,8 +329,9 @@ export function adminList(db, { status, q, district } = {}) {
   }
   return db
     .prepare(
-      `SELECT o.*, pd.name AS pickup_driver_name, dd.name AS delivery_driver_name
+      `SELECT o.*, pd.name AS pickup_driver_name, dd.name AS delivery_driver_name, s.payment_method AS payment_channel
        FROM orders o LEFT JOIN drivers pd ON pd.driver_id = o.pickup_driver LEFT JOIN drivers dd ON dd.driver_id = o.delivery_driver
+       LEFT JOIN settlements s ON s.tracking_number = o.tracking_number
        WHERE ${where.join(' AND ')} ORDER BY o.created_at DESC LIMIT 500`,
     )
     .all(...params);

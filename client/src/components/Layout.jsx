@@ -25,7 +25,8 @@ export function LangToggle() {
 export function Brand() {
   const { t } = useLang();
   return (
-    <Link to="/" className="brand">
+    <Link to="/" className="brand" aria-label="SwiftJet Express">
+      {/* The name is hidden on small phones when signed in (see styles.css), so the link keeps an aria-label. */}
       <span className="brand-mark"><Zap size={18} strokeWidth={2.5} /></span>
       <span>
         <span className="brand-name">SwiftJet Express</span>
@@ -65,6 +66,8 @@ export default function Layout() {
                 <button
                   type="button"
                   className="btn ghost sm"
+                  aria-label={t('nav.logout')}
+                  title={t('nav.logout')}
                   onClick={() => {
                     logout();
                     nav('/');

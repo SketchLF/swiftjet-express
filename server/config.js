@@ -39,6 +39,9 @@ export const SERVICES = {
 
 export const ITEM_TYPES = ['document', 'parcel', 'fragile', 'perishable'];
 export const PAYMENT_METHODS = ['prepaid', 'cod'];
+// How a prepaid order is paid (all simulated in this demo). The prefix starts the transaction ID, e.g. OCT88234491.
+export const PAYMENT_CHANNELS = ['fps', 'card', 'octopus', 'payme', 'alipayhk', 'wechatpay'];
+export const PAYMENT_CHANNEL_PREFIX = { fps: 'FPS', card: 'CARD', octopus: 'OCT', payme: 'PAYME', alipayhk: 'ALIPAY', wechatpay: 'WECHAT' };
 export const TICKET_CATEGORIES = ['damaged', 'delayed', 'lost', 'wrong_address', 'other'];
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved'];
 

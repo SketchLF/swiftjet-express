@@ -1,4 +1,4 @@
-import { DISTRICTS, SERVICES, ITEM_TYPES, PAYMENT_METHODS, FREIGHT } from '../config.js';
+import { DISTRICTS, SERVICES, ITEM_TYPES, PAYMENT_METHODS, PAYMENT_CHANNELS, FREIGHT } from '../config.js';
 import { badRequest } from './errors.js';
 
 /** "+852 9123-4567" → "91234567". Returns '' when the input is empty. */
@@ -67,6 +67,11 @@ export function validateOrderInput(input = {}) {
 
   value.payment_method = text(input.payment_method) || 'prepaid';
   if (!PAYMENT_METHODS.includes(value.payment_method)) errors.payment_method = 'invalid';
+  value.payment_channel = null;
+  if (value.payment_method === 'prepaid') {
+    value.payment_channel = text(input.payment_channel).toLowerCase() || 'fps';
+    if (!PAYMENT_CHANNELS.includes(value.payment_channel)) errors.payment_channel = 'invalid';
+  }
 
   value.remark = text(input.remark).slice(0, 200) || null;
 

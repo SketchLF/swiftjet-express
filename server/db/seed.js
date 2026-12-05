@@ -143,6 +143,7 @@ export function seed(db, { now = Date.now() } = {}) {
     }
   }
 
+  // Prepaid orders default to FPS; some use other channels so the Settlement page shows every payment method.
   const std = { service: 'standard', item_type: 'parcel', payment_method: 'prepaid' };
 
   // 1. Delivered yesterday – the sample number shown on the tracking page.
@@ -151,7 +152,7 @@ export function seed(db, { now = Date.now() } = {}) {
     ['deliveryTask', 21, { driver: D2 }], ['outForDelivery', 9], ['deliver', 6, { signer: 'Wong Suk Fun' }],
   ]);
   // 2. Picked up (the TC-01 "valid number" example).
-  order('SJ3990135055', A.shipper, { ...std, ...party('sender', P.chanEast), ...party('recipient', P.cheung), weight: 1.2 }, 5, [
+  order('SJ3990135055', A.shipper, { ...std, payment_channel: 'card', ...party('sender', P.chanEast), ...party('recipient', P.cheung), weight: 1.2 }, 5, [
     ['pickupTask', 4.5, { driver: D1 }], ['pickup', 3],
   ]);
   // 3. Pending pickup, not yet assigned (use it for the live cancel or dispatch demo).
@@ -161,11 +162,11 @@ export function seed(db, { now = Date.now() } = {}) {
     ['pickupTask', 1.5, { driver: D2 }],
   ]);
   // 5. Sorting at the origin station.
-  order('SJ6604172290', A.shipper2, { ...std, ...party('sender', P.gadgetKt), ...party('recipient', P.lau), weight: 4.1, dimensions: '50x40x30' }, 7, [
+  order('SJ6604172290', A.shipper2, { ...std, payment_channel: 'alipayhk', ...party('sender', P.gadgetKt), ...party('recipient', P.lau), weight: 4.1, dimensions: '50x40x30' }, 7, [
     ['pickupTask', 6.5, { driver: D2 }], ['pickup', 5], ['arrive', 4],
   ]);
   // 6. In line-haul transit, waiting for a delivery driver (live dispatch demo).
-  order('SJ7731025584', A.shipper, { service: 'cold_chain', item_type: 'perishable', payment_method: 'prepaid', ...party('sender', P.chanHome), ...party('recipient', P.wong), weight: 3.2 }, 9, [
+  order('SJ7731025584', A.shipper, { service: 'cold_chain', item_type: 'perishable', payment_method: 'prepaid', payment_channel: 'octopus', ...party('sender', P.chanHome), ...party('recipient', P.wong), weight: 3.2 }, 9, [
     ['pickupTask', 8.5, { driver: D1 }], ['pickup', 7.5], ['arrive', 6], ['linehaul', 3],
   ]);
   // 7. Out for delivery to Wong Suk Fun, cash on delivery (live delivery / recipient-sign demo).
@@ -179,27 +180,27 @@ export function seed(db, { now = Date.now() } = {}) {
     ['deliveryTask', 41, { driver: D2 }], ['outForDelivery', 33], ['deliver', 30, { signer: 'Reception (Ms. Ho)' }],
   ]);
   // 9. Delivered three days ago (has a resolved damage ticket).
-  order('SJ1187264403', A.shipper, { ...std, item_type: 'fragile', ...party('sender', P.chanEast), ...party('recipient', P.ng), weight: 5.5, declared_value: 1200, insured: true }, 80, [
+  order('SJ1187264403', A.shipper, { ...std, payment_channel: 'payme', item_type: 'fragile', ...party('sender', P.chanEast), ...party('recipient', P.ng), weight: 5.5, declared_value: 1200, insured: true }, 80, [
     ['pickupTask', 79.5, { driver: D1 }], ['pickup', 78], ['arrive', 76], ['linehaul', 72],
     ['deliveryTask', 71, { driver: D1 }], ['outForDelivery', 58], ['deliver', 55, { signer: 'Ng Chi Ho' }],
   ]);
   // 10. Delivery exception – recipient not home (has an open ticket).
-  order('SJ3345098812', A.shipper2, { ...std, ...party('sender', P.gadget), ...party('recipient', P.cheungKc), weight: 1.5 }, 28, [
+  order('SJ3345098812', A.shipper2, { ...std, payment_channel: 'wechatpay', ...party('sender', P.gadget), ...party('recipient', P.cheungKc), weight: 1.5 }, 28, [
     ['pickupTask', 27.5, { driver: D2 }], ['pickup', 26], ['arrive', 24], ['linehaul', 20],
     ['deliveryTask', 19, { driver: D3 }], ['outForDelivery', 5], ['exception', 3, { reason: 'Recipient not at home, no answer by phone' }],
   ]);
   // 11. Returning to shipper after a failed delivery (address could not be found).
-  order('SJ8090417726', A.shipper, { ...std, ...party('sender', P.chanHome), ...party('recipient', P.yip), weight: 2.2 }, 60, [
+  order('SJ8090417726', A.shipper, { ...std, payment_channel: 'card', ...party('sender', P.chanHome), ...party('recipient', P.yip), weight: 2.2 }, 60, [
     ['pickupTask', 59.5, { driver: D1 }], ['pickup', 58], ['arrive', 56], ['linehaul', 50],
     ['deliveryTask', 49, { driver: D3 }], ['outForDelivery', 30], ['exception', 28, { reason: 'Address does not exist' }],
     ['return', 20, { note: 'Shipper confirmed: return parcel' }],
   ]);
   // 12. Cancelled before pickup (prepaid → refunded).
-  order('SJ6201557309', A.shipper, { ...std, ...party('sender', P.chanHome), ...party('recipient', P.cheung), weight: 1.0 }, 36, [
+  order('SJ6201557309', A.shipper, { ...std, payment_channel: 'payme', ...party('sender', P.chanHome), ...party('recipient', P.cheung), weight: 1.0 }, 36, [
     ['cancel', 35, { reason: 'Customer changed delivery date' }],
   ]);
   // 13. Same-district, same-day document delivered today.
-  order('SJ5078843321', A.shipper, { service: 'same_day', item_type: 'document', payment_method: 'prepaid', ...party('sender', P.chanHome), ...party('recipient', P.so), weight: 0.3 }, 7, [
+  order('SJ5078843321', A.shipper, { service: 'same_day', item_type: 'document', payment_method: 'prepaid', payment_channel: 'octopus', ...party('sender', P.chanHome), ...party('recipient', P.so), weight: 0.3 }, 7, [
     ['pickupTask', 6.8, { driver: D1 }], ['pickup', 6.5], ['arrive', 5.5], ['linehaul', 5],
     ['deliveryTask', 4.8, { driver: D1 }], ['outForDelivery', 4], ['deliver', 3, { signer: 'So Man Kit' }],
   ]);

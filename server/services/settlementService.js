@@ -1,11 +1,16 @@
 // Settlement Service – payment records, refunds, COD collection and driver payouts.
-import { DRIVER_PAYOUT } from '../config.js';
+import { DRIVER_PAYOUT, PAYMENT_CHANNEL_PREFIX } from '../config.js';
 import { conflict, notFound } from './errors.js';
 import { newId, nowIso } from './util.js';
 
-/** Process Payment (<<include>> of Create Order). Prepaid is charged now (simulated FPS); COD stays unpaid. */
-export function processPayment(db, order, { now = nowIso(), id = newId('SE') } = {}) {
+/**
+ * Process Payment (<<include>> of Create Order). Prepaid is charged now through the chosen channel
+ * (FPS, card, Octopus, PayMe, AlipayHK or WeChat Pay – simulated); COD stays unpaid until the driver collects it.
+ * settlements.payment_method records how the money moves: the channel, or 'cod'.
+ */
+export function processPayment(db, order, { now = nowIso(), id = newId('SE'), channel = 'fps' } = {}) {
   const prepaid = order.payment_method === 'prepaid';
+  const method = prepaid ? (PAYMENT_CHANNEL_PREFIX[channel] ? channel : 'fps') : 'cod';
   db.prepare(
     `INSERT INTO settlements (settlement_id, tracking_number, payer_id, amount, payment_status, payment_method, transaction_id, created_at, settled_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -15,8 +20,8 @@ export function processPayment(db, order, { now = nowIso(), id = newId('SE') } =
     order.owner_id,
     order.shipping_fee,
     prepaid ? 'paid' : 'unpaid',
-    order.payment_method,
-    prepaid ? `FPS${order.tracking_number.slice(2)}` : null,
+    method,
+    prepaid ? `${PAYMENT_CHANNEL_PREFIX[method]}${order.tracking_number.slice(2)}` : null,
     now,
     prepaid ? now : null,
   );
@@ -70,7 +75,15 @@ export function settlementSummary(db) {
   const rows = db.prepare('SELECT payment_status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM settlements GROUP BY payment_status').all();
   const by = Object.fromEntries(rows.map((r) => [r.payment_status, { count: r.n, total: r.total }]));
   const pick = (k) => by[k] || { count: 0, total: 0 };
-  return { paid: pick('paid'), collected: pick('collected'), unpaid: pick('unpaid'), refunded: pick('refunded'), void: pick('void') };
+  // Money actually received (paid, or collected by a driver), grouped by how it was paid.
+  const byMethod = db
+    .prepare(
+      `SELECT payment_method AS method, COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total FROM settlements
+       WHERE payment_status IN ('paid', 'collected') GROUP BY payment_method ORDER BY total DESC`,
+    )
+    .all()
+    .map((r) => ({ ...r }));
+  return { paid: pick('paid'), collected: pick('collected'), unpaid: pick('unpaid'), refunded: pick('refunded'), void: pick('void'), by_method: byMethod };
 }
 
 export function driverPayouts(db) {

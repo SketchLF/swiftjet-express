@@ -2,6 +2,9 @@
 
 COMP 3500SEF Software Engineering · Group 55
 
+**Live demo: https://swiftjet-express.onrender.com** (free hosting: if nobody has visited for about 15 minutes, the
+first page takes up to a minute to load). The demo accounts below work there too.
+
 SwiftJet Express is a web system for a Hong Kong same-city courier. One shipment record is shared by four roles:
 **shippers** create and pay for shipments, **recipients** follow and sign for parcels, **drivers** pick up and
 deliver, and **administrators** dispatch, run line haul, handle exceptions, after-sales tickets and settlement.
@@ -61,6 +64,20 @@ Sample tracking numbers for the public **Track** page: `SJ8823449102` (delivered
 Use another port with `PORT=4000 npm start` (macOS/Linux) or `$env:PORT=4000; npm start` (Windows PowerShell).
 In production set `JWT_SECRET` to a long random value.
 
+### Online demo (Render)
+
+The live demo runs as a free [Render](https://render.com) web service connected to this repository. To host your own
+copy, create a Node web service from the repository with these settings:
+
+| Setting | Value |
+|---------|-------|
+| Build command | `npm install --include=dev && npm run build` |
+| Start command | `npm run serve` |
+| Environment variable | `JWT_SECRET` = a long random value |
+
+The free plan sleeps after about 15 minutes without visitors, so the first visit afterwards takes up to a minute to
+load. The SQLite file is re-created with demo data whenever the service restarts.
+
 ---
 
 ## 2. Features by role
@@ -68,7 +85,7 @@ In production set `JWT_SECRET` to a long random value.
 | Role | Pages | Main functions |
 |------|-------|----------------|
 | Public | Home, Track | Batch tracking (≤ 20 numbers), privacy-safe results: status, districts and station-level timeline only |
-| Shipper | Ship now, My shipments, Address book, My tickets | Live freight quote, inline validation, prepaid (FPS) or cash on delivery, printable 100×150 mm waybill with barcode, cancel before pickup, default address |
+| Shipper | Ship now, My shipments, Address book, My tickets | Live freight quote, inline validation, pay now (FPS, credit/debit card, Octopus, PayMe, AlipayHK or WeChat Pay HK – simulated) or cash on delivery, printable 100×150 mm waybill with barcode, cancel before pickup, default address |
 | Recipient | My parcels, My tickets | Parcels matched by phone number, ETA and courier contact, sign for parcel, report an issue |
 | Driver | Workbench | Pickup and delivery task lists, scan to confirm (wrong barcode rejected), proof of delivery, report pickup/delivery problems, daily summary |
 | Admin | Operations console | Dashboard; order records with filters and CSV export; dispatch pickups/deliveries by area with capacity check; batch scan arrive/line-haul; resolve exceptions (resume or return); tickets; settlement and COD reconciliation; driver payouts; stations and driver accounts |

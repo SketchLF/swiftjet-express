@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { useLang, errorText } from '../i18n.jsx';
 import { Spinner, Alert } from '../components/ui.jsx';
 import Barcode from '../components/Barcode.jsx';
-import { fmtDateTime, districtName, regionName, serviceName, prettyTn, money, maskPhone } from '../format.js';
+import { fmtDateTime, districtName, regionName, serviceName, prettyTn, money, maskPhone, paymentLabel } from '../format.js';
 
 /** Printable 100 × 150 mm thermal e-waybill. */
 export default function Waybill() {
@@ -58,7 +58,7 @@ export default function Waybill() {
         <div className="wb-grid">
           <div><span>{t('field.weight')}</span>{o.weight} kg</div>
           <div><span>{t('field.dimensions')}</span>{o.dimensions || '—'}</div>
-          <div><span>{t('field.payment')}</span>{t(`pay.${o.payment_method}`)}</div>
+          <div><span>{t('field.payment')}</span>{paymentLabel(t, o.payment_method, o.settlement?.payment_method)}</div>
           <div><span>{o.payment_method === 'cod' ? t('wb.collect') : t('field.freight')}</span>{money(o.shipping_fee)}</div>
           <div><span>{t('wb.route')}</span>{station(o.origin_station_info)} → {station(o.dest_station_info)}</div>
           <div><span>{t('detail.created')}</span>{fmtDateTime(o.created_at, lang)}</div>

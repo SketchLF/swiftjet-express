@@ -78,8 +78,10 @@ export default function Login() {
 
           <div className="auth-consoles">
             {ROLES.map(({ key, icon: Icon }) => (
-              <div
+              <button
                 key={key}
+                type="button"
+                aria-pressed={role === key}
                 className={`auth-console-item ${role === key ? 'active' : ''}`}
                 onClick={() => {
                   if (mode === 'register' && key !== 'shipper' && key !== 'recipient') {
@@ -89,11 +91,11 @@ export default function Login() {
                 }}
               >
                 <span className={`role-icon r-${key}`}><Icon size={16} /></span>
-                <div>
+                <span>
                   <strong>{t(`role.${key}`)}</strong>
                   <span className="small block">{t(`role.${key}.desc`)}</span>
-                </div>
-              </div>
+                </span>
+              </button>
             ))}
           </div>
         </div>
