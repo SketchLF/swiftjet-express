@@ -37,6 +37,8 @@ export function createApp(db, { serveClient = true } = {}) {
 
   // Serve the built React app (npm run build) and let the client router handle deep links.
   if (serveClient && existsSync(DIST)) {
+    // Files in /assets have a content hash in their name (see vite.config.js), so browsers may cache them for a year.
+    app.use('/assets', express.static(join(DIST, 'assets'), { immutable: true, maxAge: '1y' }));
     app.use(express.static(DIST));
     app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(join(DIST, 'index.html')) : next()));
   }
